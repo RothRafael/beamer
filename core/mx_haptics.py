@@ -126,9 +126,9 @@ def _allow_shared_open(hid):
         lib = ctypes.CDLL(hid.__file__)
         lib.hid_darwin_set_open_exclusive.argtypes = [ctypes.c_int]
         lib.hid_darwin_set_open_exclusive.restype = None
-        lib.hid_darwin_is_open_exclusive.restype = ctypes.c_int
+        lib.hid_darwin_get_open_exclusive.restype = ctypes.c_int
         lib.hid_darwin_set_open_exclusive(0)
-        return lib.hid_darwin_is_open_exclusive() == 0
+        return lib.hid_darwin_get_open_exclusive() == 0
     except (OSError, AttributeError, TypeError):
         return False
 

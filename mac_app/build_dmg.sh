@@ -103,6 +103,21 @@ for ours in $(find "$APP/Contents" -name '_cffi_backend*.so'); do
     fi
 done
 
+# hidapi ships no universal2 wheel either, so its extension is fused the same way.
+HIDAPI_VERSION="$(.venv/bin/python3 -c 'import importlib.metadata as m; print(m.version("hidapi"))')"
+mkdir -p "$STAGING_DIR/hid-other"
+.venv/bin/python3 -m pip download -q --no-deps --only-binary=:all: --python-version "$PY_TAG" \
+    $OTHER_PLATFORMS "hidapi==$HIDAPI_VERSION" -d "$STAGING_DIR/hid-other"
+unzip -q -o "$STAGING_DIR"/hid-other/hidapi-*.whl 'hid*.so' -d "$STAGING_DIR/hid-other/x"
+# py2app renames it to lib-dynload/hid.so.
+for ours in $(find "$APP/Contents" \( -name 'hid.so' -o -name 'hid.cpython*.so' \)); do
+    theirs="$(ls "$STAGING_DIR"/hid-other/x/hid*.so)"
+    if [ "$(lipo -archs "$ours" | wc -w)" -lt 2 ]; then
+        lipo -create "$ours" "$theirs" -output "$STAGING_DIR/hid-fused.so"
+        cp "$STAGING_DIR/hid-fused.so" "$ours"
+    fi
+done
+
 # py2app can retain a relocated builder's loader-relative paths after moving its launcher.
 # Canonicalise only the pinned runtime links; the content/closure check below rejects drift.
 for binary in "$APP/Contents/MacOS/python" \
