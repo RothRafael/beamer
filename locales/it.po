@@ -8,7 +8,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Beamer-Status: draft, awaiting check\n"
 
-#: core/effects.py mac_app/pages.py win_app/pages_win.py
+#: core/effects.py mac_app/kvm_bridge_app.py mac_app/pages.py win_app/pages_win.py
 msgid "Light"
 msgstr "Luce"
 
@@ -24,7 +24,7 @@ msgstr "Vivaci"
 msgid "Quiet"
 msgstr "Discreto"
 
-#: core/effects.py mac_app/pages.py
+#: core/effects.py mac_app/kvm_bridge_app.py mac_app/pages.py
 msgid "Medium"
 msgstr "Medio"
 
@@ -1866,6 +1866,14 @@ msgid "Try it"
 msgstr "Prova"
 
 #: mac_app/kvm_bridge_app.py win_app/kvm_bridge_win.py
+msgid "Tick a haptic mouse as the push builds"
+msgstr "Fai vibrare un mouse aptico mentre la spinta cresce"
+
+#: mac_app/kvm_bridge_app.py
+msgid "Push through a free side edge to change Space"
+msgstr ""
+
+#: mac_app/kvm_bridge_app.py win_app/kvm_bridge_win.py
 msgid "Modifier keys"
 msgstr "Tasti modificatori"
 
@@ -1946,6 +1954,14 @@ msgstr "Apri il sito di Beamer, kalkmancode.co.uk/beamer"
 #: mac_app/kvm_bridge_app.py win_app/kvm_bridge_win.py
 msgid "Click a machine on the map to set its ways. The ledger says how it reaches each other machine."
 msgstr "Fai clic su un computer sulla mappa per impostarne le vie. L'elenco indica come raggiunge ogni altro computer."
+
+#: mac_app/kvm_bridge_app.py
+msgid "A mouse with a haptic motor, such as the Logitech MX Master 4, connected to this Mac over Bluetooth or a Bolt receiver. Switch it to this Mac's channel to feel it."
+msgstr ""
+
+#: mac_app/kvm_bridge_app.py
+msgid "Off: the mouse stays still while you push."
+msgstr ""
 
 #: mac_app/kvm_bridge_app.py
 msgid "Off: the trackpad stays still while you push."
@@ -2190,6 +2206,10 @@ msgstr "Colore"
 #: mac_app/kvm_bridge_app.py
 msgid "Trackpad"
 msgstr "Trackpad"
+
+#: mac_app/kvm_bridge_app.py
+msgid "Mouse"
+msgstr ""
 
 #: mac_app/kvm_bridge_app.py mac_app/machines_panel.py win_app/machines_win.py
 msgid "Address"
@@ -2454,6 +2474,18 @@ msgstr "Solo al passaggio"
 #: mac_app/kvm_bridge_app.py
 msgid "Feel it"
 msgstr "Prova la vibrazione"
+
+#: mac_app/kvm_bridge_app.py
+msgid "All the way"
+msgstr ""
+
+#: mac_app/kvm_bridge_app.py
+msgid "Firm"
+msgstr ""
+
+#: mac_app/kvm_bridge_app.py
+msgid "Strength"
+msgstr ""
 
 #: mac_app/kvm_bridge_app.py win_app/kvm_bridge_win.py
 msgid "Same shortcuts"
@@ -4560,10 +4592,6 @@ msgstr "tocca due volte {key}"
 #: win_app/kvm_bridge_win.py
 msgid "Don't cross while dragging with this PC's pointer"
 msgstr "Non passare mentre trascini con il puntatore di questo PC"
-
-#: win_app/kvm_bridge_win.py
-msgid "Tick a haptic mouse as the push builds"
-msgstr "Fai vibrare un mouse aptico mentre la spinta cresce"
 
 #: win_app/kvm_bridge_win.py
 msgid "Switches the moment this PC's pointer touches the edge. Each screen supplies its own zones."

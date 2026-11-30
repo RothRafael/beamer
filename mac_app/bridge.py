@@ -24,6 +24,7 @@ import crossing
 import desktop_mac
 from input_injector_mac import INJECTED_MARK
 import gestures
+import space_push
 from core import idle_pointer
 from core import ignored
 from core import crossing_state
@@ -89,6 +90,8 @@ SSH_FALLBACK_HOST = "127.0.0.1"
 SSH_FALLBACK_PORT = 24822
 DESKTOP_BOUNDS_MAX_AGE_SECONDS = 1.0
 CROSSING_RETRY_SECONDS = 30.0
+# Left and right arrow: with Control, macOS's Move left/right a space.
+SPACE_KEYCODES = {"left": 123, "right": 124}
 TAP_HID_STALL_SECONDS = 2.0
 # The HID event time is rebuilt from an age read a moment before this process's own clock, so an
 # event the tap has had can come out a few milliseconds newer than the tap's stamp for it.
@@ -707,6 +710,12 @@ class KVMController:
         self.notch_range = None
         self.notch_depth = 0.0
         self.on_crossing = None
+        # A push through a side edge that leads to no machine changes Space, against the same
+        # resistance as a crossing. on_space_push is fed each space_push.Step under pressure, off
+        # the tap, for haptics; the app marshals it.
+        self.space_push = space_push.SpacePush(cfg.crossing["resistance_px"])
+        self.space_push_enabled = cfg.crossing.get("space_push", True)
+        self.on_space_push = None
         self.on_identify_screens = None
         self._crossing_failed = False
         self._crossing_failed_at = 0.0
@@ -769,6 +778,9 @@ class KVMController:
         """This Mac's zones for every machine it sends to (WIRE.md section 8), keeping the arrival grace
         of the engine it replaces: a link up or a save just after a landing must not end it."""
         engine = self._fresh_crossing_engine()
+        # The free side edges follow the same resistance, so they are rebuilt with the zones.
+        self.space_push = space_push.SpacePush(self.cfg.crossing["resistance_px"])
+        self.space_push_enabled = self.cfg.crossing.get("space_push", True)
         previous = getattr(self, "crossing", None)
         if isinstance(previous, crossing.CrossingEngine):
             engine.keep_grace(previous)
@@ -1985,7 +1997,16 @@ class KVMController:
         on any exception, and a failure here also switches crossing off for
         CROSSING_RETRY_SECONDS or until the next settings save, so one broken
         geometry call cannot log an exception per mouse move -- and a passing
-        one cannot leave the edge dead until someone thinks to save a setting."""
+        one cannot leave the edge dead until someone thinks to save a setting.
+        A push the crossing did not take may still change Space (_feed_space_push)."""
+        result = self._handle_local_crossing(event_type, event)
+        if result is not None and not self.redirecting and not self.crossing.touching:
+            self._feed_space_push(event_type, event)
+        else:
+            self.space_push.reset()
+        return result
+
+    def _handle_local_crossing(self, event_type, event):
         if self.home_hold.blocks(self.clock()):
             if event_type in self.translator.movement_event_types:
                 self.home_hold.motion(self.clock())
@@ -2147,6 +2168,39 @@ class KVMController:
         if status != 0 and not self._cursor_warp_error_logged:
             self._cursor_warp_error_logged = True
             self.logger.warning("CGWarpMouseCursorPosition returned error %r", status)
+
+    def _feed_space_push(self, event_type, event):
+        """Builds a push against a free side edge and, at breakthrough, changes Space. Never
+        raises: it runs after crossing on every local mouse event the crossing let through."""
+        if not self.space_push_enabled or self.full_screen_app is not None:
+            self.space_push.reset()
+            return
+        try:
+            quartz = self.quartz
+            if event_type not in self.translator.movement_event_types:
+                self.space_push.reset()
+                return
+            location = quartz.CGEventGetLocation(event)
+            dx = quartz.CGEventGetDoubleValueField(event, quartz.kCGMouseEventDeltaX)
+            step = self.space_push.feed(location[0], dx, self._current_desktop_bounds(), self.clock())
+            if step.switch is not None:
+                self._press_space_key(step.switch)
+            if (step.pressure > 0 or step.switch is not None) and self.on_space_push is not None:
+                self.on_space_push(step)
+        except Exception:
+            self.space_push.reset()
+            self.logger.debug("space push failed", exc_info=True)
+
+    def _press_space_key(self, edge):
+        """Control and the arrow toward `edge`: macOS's Move left/right a space."""
+        quartz = self.quartz
+        keycode = SPACE_KEYCODES[edge]
+        for down in (True, False):
+            key = quartz.CGEventCreateKeyboardEvent(None, keycode, down)
+            quartz.CGEventSetFlags(key, quartz.kCGEventFlagMaskControl)
+            quartz.CGEventSetIntegerValueField(key, quartz.kCGEventSourceUserData, INJECTED_MARK)
+            quartz.CGEventPost(quartz.kCGHIDEventTap, key)
+        self.logger.info("space push: changed Space to the %s", edge)
 
     def _notify_crossing(self, kind, step):
         callback = self.on_crossing

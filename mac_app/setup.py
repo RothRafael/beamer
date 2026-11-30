@@ -33,6 +33,7 @@ setup(
         "effects_overlay",
         "gestures",
         "hardware_mac",
+        "space_push",
         "ignored_titles",
         "identify_overlay",
         "input_injector_mac",

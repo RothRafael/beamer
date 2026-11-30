@@ -31,7 +31,7 @@ from core import return_edge
 from core import ways
 from core import profiles
 
-from crossing import CORNERS, EDGES, GLOW_COLOURS, GLOW_STYLES, HAPTIC_FEELS, HAPTIC_STEPS, METHODS, NOTCH_STYLES
+from crossing import CORNERS, EDGES, GLOW_COLOURS, GLOW_STYLES, HAPTIC_FEELS, HAPTIC_STEPS, METHODS, MOUSE_HAPTIC_STEPS, NOTCH_STYLES
 import dock_visibility
 from key_codes import KEY_NAME_TO_CODE
 from wake import parse_mac
@@ -868,6 +868,7 @@ class SettingsStore:
         choices = (
             ("haptic_feel", HAPTIC_FEELS),
             ("haptic_steps", HAPTIC_STEPS),
+            ("mouse_haptic_steps", MOUSE_HAPTIC_STEPS),
             # Today's styles and colours, then every crossing effect and colour pack.
             ("glow_style", GLOW_STYLES + effects.EFFECT_IDS),
             ("glow_colour", GLOW_COLOURS + ("aurora",) + effects.PACK_IDS),
@@ -887,7 +888,7 @@ class SettingsStore:
                      else effects.valid_effect_size_fraction(value))
             if not valid:
                 raise SettingsError(f"crossing.{name} must be a number between {low} and {high}")
-        for name in ("haptics", "glow", "block_while_dragging", "shortcut_arrival", "hold_full_screen"):
+        for name in ("haptics", "mouse_haptics", "space_push", "glow", "block_while_dragging", "shortcut_arrival", "hold_full_screen"):
             if not isinstance(crossing[name], bool):
                 raise SettingsError(f"crossing.{name} must be true or false")
         for name in ("pointer_speed", "scroll_speed"):

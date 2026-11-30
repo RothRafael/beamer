@@ -106,8 +106,12 @@ In your own appearance: light if your GitHub is light, dark if it is dark.
   cannot report the pointer position, Beamer skips that moment and keeps crossing (GitHub #9).
 - **Feel it in the mouse.** A mouse with a haptic motor, such as the Logitech MX Master 4, ticks
   at each quarter of the push and knocks as the pointer goes through, over Bluetooth or a Bolt
-  receiver, on the Mac and on Windows. On the Mac it follows the trackpad's tick switch; on
+  receiver, on the Mac and on Windows. On the Mac it has its own section under Design, with a
+  strength and its own steps, including a buzz that quickens all the way through the push; on
   Windows it has its own switch under This machine's pointer.
+- **Push into the next Space.** On the Mac, a side edge that leads to no machine has the same
+  resistance as a crossing, and pushing through it changes Space (Control and the arrow), with the
+  mouse buzzing as the push builds.
 - **See where you land.** A switch by the key or a menu plays a short arrival around the pointer on
   the machine that takes over, so you never hunt for it.
 - **Or press a key.** Double-tap or hold a trigger key to switch without moving the pointer. Right

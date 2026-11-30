@@ -320,6 +320,9 @@ class SettingsStoreTests(unittest.TestCase):
             ({"notch_after_ms": 1.5}, "crossing.notch_after_ms"),
             ({"haptic_feel": "thunderous"}, "crossing.haptic_feel"),
             ({"haptic_steps": "thirds"}, "crossing.haptic_steps"),
+            ({"mouse_haptic_steps": "thirds"}, "crossing.mouse_haptic_steps"),
+            ({"mouse_haptics": "yes"}, "crossing.mouse_haptics"),
+            ({"space_push": "yes"}, "crossing.space_push"),
             ({"glow_style": "sparkle"}, "crossing.glow_style"),
             ({"glow_colour": "tartan"}, "crossing.glow_colour"),
         ]

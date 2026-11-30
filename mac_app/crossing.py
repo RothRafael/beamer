@@ -21,6 +21,11 @@ METHODS = ("shortcut", "edge", "part", "corner", "notch")
 NOTCH_STYLES = ("beam", "island")
 HAPTIC_FEELS = ("light", "medium", "firm")
 HAPTIC_STEPS = ("quarters", "halves", "breakthrough")
+# A haptic mouse can also buzz all the way through a push, from the first pixel of resistance,
+# faster as it nears breakthrough: "rapid".
+MOUSE_HAPTIC_STEPS = ("rapid",) + HAPTIC_STEPS
+RAPID_SLOW_S = 0.09
+RAPID_FAST_S = 0.03
 GLOW_STYLES = ("glow", "beam")
 # The names of tokens.PALETTES, spelled out because this module stays importable without the root.
 GLOW_COLOURS = ("signal", "colourful", "ocean", "sunset", "mono")
@@ -38,6 +43,12 @@ DEFAULT_CROSSING = {
     "notch_after_ms": 1200,
     "haptic_feel": "medium",
     "haptic_steps": "quarters",
+    # A haptic mouse (the MX Master 4) on this Mac has its own switch and steps, and `haptic_feel`
+    # is its strength, since the trackpad has none. This Mac's own choice, never shared.
+    "mouse_haptics": True,
+    "mouse_haptic_steps": "rapid",
+    # A push through a side edge that leads to no machine changes Space, against resistance_px.
+    "space_push": True,
     "glow_style": "glow",
     "glow_colour": "colourful",
     "block_while_dragging": True,
@@ -71,6 +82,11 @@ EDGE_TOLERANCE = 1.5
 # Pressure below this passes events through untouched: a lean of a pixel or two per event
 # would otherwise alternate between pinning and releasing the pointer at the trackpad's rate.
 HOLD_MIN_PX = 3.0
+
+
+def rapid_interval(pressure):
+    """Seconds between two buzzes of a "rapid" push at `pressure` (0 to 1)."""
+    return RAPID_SLOW_S - (RAPID_SLOW_S - RAPID_FAST_S) * max(0.0, min(1.0, pressure))
 
 
 def tick_fires(steps, pressure):

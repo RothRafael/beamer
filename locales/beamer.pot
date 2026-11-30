@@ -6,7 +6,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Language: en_GB\n"
 
-#: core/effects.py mac_app/pages.py win_app/pages_win.py
+#: core/effects.py mac_app/kvm_bridge_app.py mac_app/pages.py win_app/pages_win.py
 msgid "Light"
 msgstr ""
 
@@ -22,7 +22,7 @@ msgstr ""
 msgid "Quiet"
 msgstr ""
 
-#: core/effects.py mac_app/pages.py
+#: core/effects.py mac_app/kvm_bridge_app.py mac_app/pages.py
 msgid "Medium"
 msgstr ""
 
@@ -1842,6 +1842,14 @@ msgid "Try it"
 msgstr ""
 
 #: mac_app/kvm_bridge_app.py win_app/kvm_bridge_win.py
+msgid "Tick a haptic mouse as the push builds"
+msgstr ""
+
+#: mac_app/kvm_bridge_app.py
+msgid "Push through a free side edge to change Space"
+msgstr ""
+
+#: mac_app/kvm_bridge_app.py win_app/kvm_bridge_win.py
 msgid "Modifier keys"
 msgstr ""
 
@@ -1919,6 +1927,14 @@ msgstr ""
 
 #: mac_app/kvm_bridge_app.py win_app/kvm_bridge_win.py
 msgid "Click a machine on the map to set its ways. The ledger says how it reaches each other machine."
+msgstr ""
+
+#: mac_app/kvm_bridge_app.py
+msgid "A mouse with a haptic motor, such as the Logitech MX Master 4, connected to this Mac over Bluetooth or a Bolt receiver. Switch it to this Mac's channel to feel it."
+msgstr ""
+
+#: mac_app/kvm_bridge_app.py
+msgid "Off: the mouse stays still while you push."
 msgstr ""
 
 #: mac_app/kvm_bridge_app.py
@@ -2147,6 +2163,10 @@ msgstr ""
 
 #: mac_app/kvm_bridge_app.py
 msgid "Trackpad"
+msgstr ""
+
+#: mac_app/kvm_bridge_app.py
+msgid "Mouse"
 msgstr ""
 
 #: mac_app/kvm_bridge_app.py mac_app/machines_panel.py win_app/machines_win.py
@@ -2406,6 +2426,18 @@ msgstr ""
 
 #: mac_app/kvm_bridge_app.py
 msgid "Feel it"
+msgstr ""
+
+#: mac_app/kvm_bridge_app.py
+msgid "All the way"
+msgstr ""
+
+#: mac_app/kvm_bridge_app.py
+msgid "Firm"
+msgstr ""
+
+#: mac_app/kvm_bridge_app.py
+msgid "Strength"
 msgstr ""
 
 #: mac_app/kvm_bridge_app.py win_app/kvm_bridge_win.py
@@ -4485,10 +4517,6 @@ msgstr ""
 
 #: win_app/kvm_bridge_win.py
 msgid "Don't cross while dragging with this PC's pointer"
-msgstr ""
-
-#: win_app/kvm_bridge_win.py
-msgid "Tick a haptic mouse as the push builds"
 msgstr ""
 
 #: win_app/kvm_bridge_win.py

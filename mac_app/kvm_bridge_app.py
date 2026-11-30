@@ -497,20 +497,24 @@ class Haptics:
             self.mouse = None
             self.logger.exception("mouse haptics unavailable")
 
-    def tick(self, feel="medium"):
+    def tick(self):
         """One click of the push. macOS offers three patterns that differ in meaning, not
         strength, and no intensity at all; level change is the one for discrete steps of pressure.
-        Nothing is felt on the trackpad unless a finger is on it at that moment. A haptic mouse
-        plays a short waveform chosen by `feel`."""
+        Nothing is felt unless a finger is on the trackpad at that moment."""
         self._perform(AppKit.NSHapticFeedbackPatternLevelChange)
+
+    def thud(self):
+        """The breakthrough: two ticks close together, the one way to tell it from a step."""
+        self._perform(AppKit.NSHapticFeedbackPatternLevelChange)
+        AppHelper.callLater(0.06, self._perform, AppKit.NSHapticFeedbackPatternLevelChange)
+
+    def mouse_tick(self, feel="medium"):
+        """One click of the push on a haptic mouse: a short waveform chosen by `feel`."""
         if self.mouse is not None:
             self.mouse.tick(feel)
 
-    def thud(self, feel="medium"):
-        """The breakthrough: two ticks close together, the one way to tell it from a step. A
-        haptic mouse plays one firmer waveform instead."""
-        self._perform(AppKit.NSHapticFeedbackPatternLevelChange)
-        AppHelper.callLater(0.06, self._perform, AppKit.NSHapticFeedbackPatternLevelChange)
+    def mouse_thud(self, feel="medium"):
+        """The breakthrough on a haptic mouse: one firmer waveform."""
         if self.mouse is not None:
             self.mouse.thud(feel)
 
@@ -1582,6 +1586,10 @@ class ControlWindow(AppKit.NSObject):
         self.notch_style_select.value = crossing_raw["notch_style"]
         self.notch_after_select.value = crossing_raw["notch_after_ms"]
         self.tick_steps_select.value = crossing_raw["haptic_steps"]
+        self.mouse_haptics_box.value = crossing_raw.get("mouse_haptics", True)
+        self.mouse_steps_select.value = crossing_raw.get("mouse_haptic_steps", "rapid")
+        self.mouse_feel_select.value = crossing_raw.get("haptic_feel", "medium")
+        self.mouse_space_box.value = crossing_raw.get("space_push", True)
         self.hold_box.value = crossing_raw["hold_full_screen"]
         self._load_shared(raw)
         self._refresh_design_follow()
@@ -1631,6 +1639,13 @@ class ControlWindow(AppKit.NSObject):
         haptics, glow = self.haptics_box.value, self.glow_box.value
         for control in (self.tick_steps_select, self.try_button):
             control.set_enabled(haptics)
+        mouse = self.mouse_haptics_box.value
+        for control in (self.mouse_steps_select, self.mouse_feel_select, self.try_mouse_button):
+            control.set_enabled(mouse)
+        self.mouse_note.set(
+            tr("A mouse with a haptic motor, such as the Logitech MX Master 4, connected to this Mac over Bluetooth or a Bolt receiver. Switch it to this Mac's channel to feel it.")
+            if mouse else tr("Off: the mouse stays still while you push.")
+        )
         # Off, the look of crossing cannot apply, so its modules go rather than sit faded a screen
         # each, and the landing plays through the same animations; the note under the switch
         # says crossing still works.
@@ -3117,7 +3132,7 @@ class ControlWindow(AppKit.NSObject):
         self.style_module = self._edge_module()
         self.colour_module = self._colour_module()
         for module in (self._on_screen_module(), self.style_module, self.colour_module,
-                       self._trackpad_module(), self._appearance_module()):
+                       self._trackpad_module(), self._mouse_module(), self._appearance_module()):
             widgets.add(body, module.view)
         self.follow_module = widgets.Module()
         self.follow_module.add(widgets.eyebrow(tr("Match design with")))
@@ -4401,6 +4416,52 @@ class ControlWindow(AppKit.NSObject):
         module.add(self.tick_note.view)
         return module
 
+    @objc.python_method
+    def _mouse_module(self):
+        module = widgets.Module()
+        module.add(widgets.eyebrow(tr("Mouse")))
+        module.add(self._own_note())
+        self.mouse_haptics_box = widgets.Switch(tr("Tick a haptic mouse as the push builds"), on_change=self._changed)
+        module.add(self.mouse_haptics_box.view)
+        self.mouse_steps_select = widgets.Segmented(
+            [("rapid", tr("All the way")), ("quarters", tr("Every quarter")), ("halves", tr("Halfway")),
+             ("breakthrough", tr("Only when through"))],
+            on_change=self._changed,
+        )
+        module.add(widgets.field_row(tr("Ticks at"), self.mouse_steps_select.view)[0])
+        self.mouse_feel_select = widgets.Segmented(
+            [("light", tr("Light")), ("medium", tr("Medium")), ("firm", tr("Firm"))], on_change=self._changed,
+        )
+        module.add(widgets.field_row(tr("Strength"), self.mouse_feel_select.view)[0])
+        self.mouse_space_box = widgets.Switch(tr("Push through a free side edge to change Space"), on_change=self._changed)
+        module.add(self.mouse_space_box.view)
+        self.try_mouse_button = widgets.Button(tr("Try it"), self, "tryMouseTick:", scale="small")
+        feel = widgets.stack(vertical=False, spacing=10)
+        feel.addArrangedSubview_(self.try_mouse_button.view)
+        feel.addArrangedSubview_(widgets.hug(widgets.box(), AppKit.NSLayoutPriorityDefaultLow))
+        module.add(widgets.field_row(tr("Feel it"), feel)[0])
+        self.mouse_note = widgets.note()
+        module.add(self.mouse_note.view)
+        return module
+
+    def tryMouseTick_(self, _sender):
+        """A whole push in half a second on a haptic mouse, at the chosen steps and strength."""
+        if self.haptics is None:
+            return
+        feel = self.mouse_feel_select.value or "medium"
+        if self.mouse_steps_select.value == "rapid":
+            # A push building over most of a second: the buzz quickens, then the knock.
+            at = 0.0
+            while at < 0.7:
+                AppHelper.callLater(at, self.haptics.mouse_tick, feel)
+                at += crossing.rapid_interval(at / 0.7)
+            AppHelper.callLater(at + 0.05, self.haptics.mouse_thud, feel)
+            return
+        ticks = {"quarters": 3, "halves": 1}.get(self.mouse_steps_select.value, 0)
+        for index in range(ticks):
+            AppHelper.callLater(0.12 * index, self.haptics.mouse_tick, feel)
+        AppHelper.callLater(0.12 * ticks + 0.08, self.haptics.mouse_thud, feel)
+
     def tryTick_(self, _sender):
         """A whole push in half a second, the ticks the chosen steps give and then the
         breakthrough, for as long as the finger stays on the trackpad."""
@@ -4664,9 +4725,12 @@ class ControlWindow(AppKit.NSObject):
                 "shortcut_arrival_style": self.switch_style_select.value or "match",
                 "notch_style": self.notch_style_select.value,
                 "notch_after_ms": self.notch_after_select.value,
-                # Kept so a saved file stays valid; macOS has no strength to choose.
-                "haptic_feel": self.controller.cfg.crossing.get("haptic_feel", "medium"),
+                # The haptic mouse's strength; the trackpad has none to choose.
+                "haptic_feel": self.mouse_feel_select.value or "medium",
                 "haptic_steps": self.tick_steps_select.value,
+                "mouse_haptics": self.mouse_haptics_box.value,
+                "mouse_haptic_steps": self.mouse_steps_select.value or "rapid",
+                "space_push": self.mouse_space_box.value,
                 "glow_style": self.glow_style_select.value,
                 "glow_colour": self.glow_colour_select.value,
                 "effect_length": self.length_select.value or "normal",
@@ -5126,6 +5190,7 @@ class TrayApp(rumps.App):
         self.control_window.haptics = self.haptics
         self.controller.on_user_alert = self.notify_user
         self.controller.on_crossing = self.crossing_feedback
+        self.controller.on_space_push = self.space_push_feedback
         self.controller.on_arrangement = self._arrangement
         self.controller.on_mac_learned = lambda peer, mac: AppHelper.callAfter(self.control_window._persist_hardware, peer, mac)
         # The other direction, listening from the moment Beamer opens: the PC
@@ -5540,6 +5605,43 @@ class TrayApp(rumps.App):
         self.controller.crossing_paused = not self.controller.crossing_paused
         self.refresh_status(None)
 
+    def space_push_feedback(self, step):
+        """Wired to controller.on_space_push, called off the event-tap thread with each step of a
+        push through a free side edge. Felt as a crossing push is."""
+        AppHelper.callAfter(self._space_push_main, step)
+
+    def _space_push_main(self, step):
+        try:
+            feel = self.controller.cfg.crossing
+            if feel["haptics"]:
+                if step.switch is not None:
+                    self.haptics.thud()
+                elif step.tick and crossing.tick_fires(feel["haptic_steps"], step.pressure):
+                    self.haptics.tick()
+            self._mouse_push_feedback(feel, step.pressure, step.tick, step.switch is not None)
+        except Exception:
+            self.logger.exception("Space push feedback failed")
+
+    def _mouse_push_feedback(self, feel, pressure, tick, through):
+        """The haptic mouse's share of a push, at a crossing edge or a free side edge: a buzz that
+        quickens from the first pixel of resistance ("rapid"), or ticks at the chosen quarters,
+        then the knock as it goes through."""
+        if not feel.get("mouse_haptics", True):
+            return
+        strength = feel.get("haptic_feel", "medium")
+        if through:
+            self.haptics.mouse_thud(strength)
+            self._mouse_buzz_at = 0.0
+            return
+        steps = feel.get("mouse_haptic_steps", "rapid")
+        if steps == "rapid":
+            now = time.monotonic()
+            if pressure > 0 and now - getattr(self, "_mouse_buzz_at", 0.0) >= crossing.rapid_interval(pressure):
+                self._mouse_buzz_at = now
+                self.haptics.mouse_tick(strength)
+        elif tick and crossing.tick_fires(steps, pressure):
+            self.haptics.mouse_tick(strength)
+
     def crossing_feedback(self, kind, step):
         """Wired to controller.on_crossing, called off the event-tap and ack threads. Only the
         hop to the main thread happens here; haptics and the glow both touch AppKit."""
@@ -5567,9 +5669,11 @@ class TrayApp(rumps.App):
             if feel["haptics"]:
                 if kind == "tick":
                     if crossing.tick_fires(feel["haptic_steps"], step.pressure):
-                        self.haptics.tick(feel.get("haptic_feel", "medium"))
+                        self.haptics.tick()
                 elif kind in ("cross", "arrive"):
-                    self.haptics.thud(feel.get("haptic_feel", "medium"))
+                    self.haptics.thud()
+            if kind in ("pressure", "tick", "cross", "arrive"):
+                self._mouse_push_feedback(feel, step.pressure, kind == "tick", kind in ("cross", "arrive"))
             if feel["glow"]:
                 drawn = False
                 if self.effects_overlay.wanted(feel):
