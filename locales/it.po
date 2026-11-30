@@ -4562,6 +4562,10 @@ msgid "Don't cross while dragging with this PC's pointer"
 msgstr "Non passare mentre trascini con il puntatore di questo PC"
 
 #: win_app/kvm_bridge_win.py
+msgid "Tick a haptic mouse as the push builds"
+msgstr "Fai vibrare un mouse aptico mentre la spinta cresce"
+
+#: win_app/kvm_bridge_win.py
 msgid "Switches the moment this PC's pointer touches the edge. Each screen supplies its own zones."
 msgstr "Passa nell'istante in cui il puntatore di questo PC tocca il bordo. Ogni schermo fornisce le proprie zone."
 
@@ -4734,6 +4738,10 @@ msgstr "Spingi indietro per la stessa via: dove un bordo riporta a questo PC"
 #: win_app/kvm_bridge_win.py
 msgid "This PC keeps its own ways"
 msgstr "Questo PC mantiene le proprie vie"
+
+#: win_app/kvm_bridge_win.py
+msgid "For a mouse with a haptic motor, such as the Logitech MX Master 4: a soft tick at each quarter of the push, then a knock as the pointer goes through."
+msgstr "Per un mouse con motore aptico, come il Logitech MX Master 4: un tocco leggero a ogni quarto della spinta, poi un colpo quando il puntatore passa."
 
 #: win_app/kvm_bridge_win.py
 msgid "Follows this PC's mouse or trackpad on every screen; each screen supplies its own zones."

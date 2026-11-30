@@ -4488,6 +4488,10 @@ msgid "Don't cross while dragging with this PC's pointer"
 msgstr ""
 
 #: win_app/kvm_bridge_win.py
+msgid "Tick a haptic mouse as the push builds"
+msgstr ""
+
+#: win_app/kvm_bridge_win.py
 msgid "Switches the moment this PC's pointer touches the edge. Each screen supplies its own zones."
 msgstr ""
 
@@ -4657,6 +4661,10 @@ msgstr ""
 
 #: win_app/kvm_bridge_win.py
 msgid "This PC keeps its own ways"
+msgstr ""
+
+#: win_app/kvm_bridge_win.py
+msgid "For a mouse with a haptic motor, such as the Logitech MX Master 4: a soft tick at each quarter of the push, then a knock as the pointer goes through."
 msgstr ""
 
 #: win_app/kvm_bridge_win.py

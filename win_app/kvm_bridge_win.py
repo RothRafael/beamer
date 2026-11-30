@@ -69,6 +69,7 @@ from core.portable_store import PortableStore, PortableStoreError
 from core.capture_types import DeadKey, TextInput
 from core.i18n import tr
 from core import effects
+from core import mx_haptics
 from diagram import AtlasCanvas, PushStrip
 from edge_glow import EdgeGlow, PreviewLoop
 from frame_clock import set_divisor
@@ -572,6 +573,7 @@ class WindowsApplication(QWidget):
         self.bridge.changed.connect(self._on_status)
         self.bridge.pressure.connect(self._on_pressure)
         self.bridge.local_pressure.connect(self._on_local_pressure)
+        self.bridge.local_pressure.connect(self._feel_local_pressure)
         self.bridge.arrived.connect(self._on_arrival)
         self.bridge.firewall.connect(self._on_firewall)
         self.bridge.admin_changed.connect(self._on_admin_mode_changed)
@@ -2791,6 +2793,14 @@ class WindowsApplication(QWidget):
         self.dragging_switch.toggled.connect(self._set_block_while_dragging)
         module.body.addWidget(self.dragging_switch)
         module.body.addWidget(widgets.label(note, "note", wrap=True))
+        self.mouse_haptics_switch = widgets.Switch(tr("Tick a haptic mouse as the push builds"))
+        self.mouse_haptics_switch.setFont(theme.font(theme.TYPE["body"]))
+        self.mouse_haptics_switch.setChecked(current.mouse_haptics)
+        self.mouse_haptics_switch.toggled.connect(self._set_mouse_haptics)
+        module.body.addWidget(self.mouse_haptics_switch)
+        module.body.addWidget(widgets.label(
+            tr("For a mouse with a haptic motor, such as the Logitech MX Master 4: a soft tick at each quarter of the push, then a knock as the pointer goes through."),
+            "note", wrap=True))
         return module
 
     # -- the machine the Crossing page shows --
@@ -3292,6 +3302,26 @@ class WindowsApplication(QWidget):
         self._config.block_while_dragging = bool(enabled)
         self._persist()
         self.sender.update_config(self._config)
+
+    def _set_mouse_haptics(self, enabled: bool) -> None:
+        if self._config is None:
+            return
+        self._config.mouse_haptics = bool(enabled)
+        self._persist()
+
+    def _feel_local_pressure(self, _edge: str, pressure: float, crossed: bool, _part=None) -> None:
+        """This PC's own pointer pushing out: a haptic mouse on this PC feels each quarter and the
+        breakthrough. The mouse is looked for on first use, on its own thread."""
+        if self._closing or self._config is None or not self._config.mouse_haptics:
+            return
+        if getattr(self, "_mouse_haptics", None) is None:
+            self._mouse_haptics = mx_haptics.MouseHaptics(logging.getLogger("beamer.haptics"))
+            self._push_ticks = mx_haptics.QuarterTicks()
+        for kind in self._push_ticks.step(pressure, crossed):
+            if kind == "tick":
+                self._mouse_haptics.tick()
+            else:
+                self._mouse_haptics.thud()
 
 
     def _tell(self, peer: str) -> None:
@@ -5134,7 +5164,7 @@ class WindowsApplication(QWidget):
     def _reflect_config(self, config: Config) -> None:
         """Every control on every page set from `config`, without any of them saving back."""
         set_divisor(effects.frame_divisor(config.frame_rate))
-        for box in ( self.dragging_switch, self.hold_switch, self.glow_toggle,
+        for box in ( self.dragging_switch, self.mouse_haptics_switch, self.hold_switch, self.glow_toggle,
                     self.landing_toggle, self.tray_switch, self.pointer_switch,
                     self.resistance_slider, self.double_tap_slider):
             box.blockSignals(True)
@@ -5143,6 +5173,7 @@ class WindowsApplication(QWidget):
             self.tray.setVisible(self.tray_shown())
             self.pointer_switch.setChecked(config.hide_idle_pointer)
             self.dragging_switch.setChecked(config.block_while_dragging)
+            self.mouse_haptics_switch.setChecked(config.mouse_haptics)
             self.hold_switch.setChecked(config.hold_full_screen)
             self.glow_toggle.setChecked(config.edge_glow)
             self.landing_toggle.setChecked(config.shortcut_arrival)
@@ -5150,7 +5181,7 @@ class WindowsApplication(QWidget):
             self.resistance_slider.setValue(config.crossing_resistance_px)
             self.double_tap_slider.setValue(config.double_tap_ms)
         finally:
-            for box in ( self.dragging_switch, self.hold_switch, self.glow_toggle,
+            for box in ( self.dragging_switch, self.mouse_haptics_switch, self.hold_switch, self.glow_toggle,
                         self.landing_toggle, self.tray_switch, self.pointer_switch,
                         self.resistance_slider, self.double_tap_slider):
                 box.blockSignals(False)

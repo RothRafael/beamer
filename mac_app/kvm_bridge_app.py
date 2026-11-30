@@ -33,6 +33,7 @@ from frame_clock import FrameClock, set_divisor
 import dock_visibility
 from core import crash_log
 from core import effects
+from core import mx_haptics
 from core.i18n import matches_translation, LANGUAGES, N_, tr, trc, install
 import effects_overlay
 import identify_overlay
@@ -478,7 +479,8 @@ def _covers_a_display(windows, pid, display_frames):
 
 
 class Haptics:
-    """Force Touch trackpad feedback for crossing. A Mac with a mouse or an older trackpad gets
+    """Force Touch trackpad feedback for crossing, and the same ticks on a haptic Logitech mouse
+    (the MX Master 4) when one is connected. A Mac with a plain mouse or an older trackpad gets
     a performer that does nothing, and any failure switches haptics off for the run rather than
     ever reaching the crossing path."""
 
@@ -489,17 +491,28 @@ class Haptics:
         except Exception:
             self.performer = None
             self.logger.exception("haptic feedback unavailable")
+        try:
+            self.mouse = mx_haptics.MouseHaptics(logger)
+        except Exception:
+            self.mouse = None
+            self.logger.exception("mouse haptics unavailable")
 
-    def tick(self):
+    def tick(self, feel="medium"):
         """One click of the push. macOS offers three patterns that differ in meaning, not
         strength, and no intensity at all; level change is the one for discrete steps of pressure.
-        Nothing is felt unless a finger is on the trackpad at that moment."""
+        Nothing is felt on the trackpad unless a finger is on it at that moment. A haptic mouse
+        plays a short waveform chosen by `feel`."""
         self._perform(AppKit.NSHapticFeedbackPatternLevelChange)
+        if self.mouse is not None:
+            self.mouse.tick(feel)
 
-    def thud(self):
-        """The breakthrough: two ticks close together, the one way to tell it from a step."""
+    def thud(self, feel="medium"):
+        """The breakthrough: two ticks close together, the one way to tell it from a step. A
+        haptic mouse plays one firmer waveform instead."""
         self._perform(AppKit.NSHapticFeedbackPatternLevelChange)
         AppHelper.callLater(0.06, self._perform, AppKit.NSHapticFeedbackPatternLevelChange)
+        if self.mouse is not None:
+            self.mouse.thud(feel)
 
     def _perform(self, pattern):
         if self.performer is None:
@@ -5554,9 +5567,9 @@ class TrayApp(rumps.App):
             if feel["haptics"]:
                 if kind == "tick":
                     if crossing.tick_fires(feel["haptic_steps"], step.pressure):
-                        self.haptics.tick()
+                        self.haptics.tick(feel.get("haptic_feel", "medium"))
                 elif kind in ("cross", "arrive"):
-                    self.haptics.thud()
+                    self.haptics.thud(feel.get("haptic_feel", "medium"))
             if feel["glow"]:
                 drawn = False
                 if self.effects_overlay.wanted(feel):

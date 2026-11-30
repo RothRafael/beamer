@@ -104,6 +104,10 @@ In your own appearance: light if your GitHub is light, dark if it is dark.
   point along the border, on the right display however your monitors are stacked or staggered. The
   edge lights up as you push, and the trackpad ticks as the push builds. If Windows or macOS briefly
   cannot report the pointer position, Beamer skips that moment and keeps crossing (GitHub #9).
+- **Feel it in the mouse.** A mouse with a haptic motor, such as the Logitech MX Master 4, ticks
+  at each quarter of the push and knocks as the pointer goes through, over Bluetooth or a Bolt
+  receiver, on the Mac and on Windows. On the Mac it follows the trackpad's tick switch; on
+  Windows it has its own switch under This machine's pointer.
 - **See where you land.** A switch by the key or a menu plays a short arrival around the pointer on
   the machine that takes over, so you never hunt for it.
 - **Or press a key.** Double-tap or hold a trigger key to switch without moving the pointer. Right
